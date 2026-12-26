@@ -1,5 +1,5 @@
 # Uncomment this line to define a global platform for your project
-platform :ios, '13.0' # Required for Flutter and Razorpay dependencies
+platform :ios, '15.0' # Required for Flutter and Razorpay dependencies
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -42,6 +42,32 @@ post_install do |installer|
     target.build_configurations.each do |config|
       config.build_settings['ENABLE_BITCODE'] = 'YES' # Required for Razorpay
       config.build_settings['SWIFT_VERSION'] = '5.0'  # Required for Razorpay
+      # App Store archives sign the Runner target with the distribution profile.
+      # CocoaPods targets must not request their own development profiles.
+      if config.name == 'Release' || config.name == 'Profile'
+        config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+      end
+      # Razorpay xcframeworks already ship arm64 simulator slices, but
+      # razorpay-core-pod still excludes arm64. Xcode 26 Apple Silicon
+      # simulators are arm64-only, so keep only legacy Intel exclusions.
+      config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'i386'
     end
+  end
+  installer.pods_project.build_configurations.each do |config|
+    config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'i386'
+  end
+end
+
+# CocoaPods writes xcconfigs from the podspec before post_install, so rewrite
+# the generated files after integration. Flutter reads these settings when it
+# decides whether to exclude arm64 simulators.
+post_integrate do |_installer|
+  Dir.glob(File.join(__dir__, 'Pods', 'Target Support Files', '**', '*.xcconfig')).each do |path|
+    contents = File.read(path)
+    updated = contents.gsub(
+      'EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64',
+      'EXCLUDED_ARCHS[sdk=iphonesimulator*] = i386'
+    )
+    File.write(path, updated) if contents != updated
   end
 end

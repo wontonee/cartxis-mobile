@@ -5,6 +5,7 @@ import 'package:cartxis_app/core/theme/theme_controller.dart';
 import 'package:cartxis_app/data/services/auth_service.dart';
 import 'package:cartxis_app/data/models/user_model.dart';
 import 'package:cartxis_app/core/network/api_exception.dart';
+import 'package:cartxis_app/presentation/widgets/stable_async_body.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -43,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
 
       final user = await _authService.getProfile();
-      
+
       if (mounted) {
         setState(() {
           _user = user;
@@ -55,12 +56,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() {
           _isLoading = false;
         });
-        
+
         String errorMessage = 'Failed to load profile: $e';
         if (e is ApiException) {
           errorMessage = 'API Error: ${e.message}\nCode: ${e.code}';
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
@@ -93,7 +94,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(e is ApiException ? e.message : 'Failed to delete account'),
+              content: Text(
+                  e is ApiException ? e.message : 'Failed to delete account'),
               backgroundColor: Colors.red,
             ),
           );
@@ -127,7 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (confirm == true && mounted) {
       // Clear auth data using auth service
       await _authService.logout();
-      
+
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/login');
       }
@@ -146,9 +148,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
       body: Column(
         children: [
           // Header
@@ -157,7 +160,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
               border: Border(
                 bottom: BorderSide(
-                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0),
                 ),
               ),
             ),
@@ -185,22 +190,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           // Scrollable Content
           Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _loadUserProfile,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Profile Header
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              children: [
+            child: StableIndexedBody(
+              index: _isLoading ? 0 : 1,
+              sizing: StackFit.expand,
+              children: [
+                const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                RefreshIndicator(
+                  onRefresh: _loadUserProfile,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Profile Header
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            children: [
                               // Avatar — Image.network + errorBuilder so 404s
                               // don't throw FlutterError into Crashlytics.
                               Container(
@@ -275,7 +283,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _user?.email ?? '',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                  color: isDark
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade600,
                                 ),
                               ),
                               if (_user?.phone != null) ...[
@@ -284,7 +294,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   _user!.phone!,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
                                   ),
                                 ),
                               ],
@@ -293,7 +305,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               // Edit Profile Button
                               ElevatedButton(
                                 onPressed: () async {
-                                  final result = await Navigator.pushNamed(context, '/edit-profile');
+                                  final result = await Navigator.pushNamed(
+                                      context, '/edit-profile');
                                   // Reload profile if changes were made
                                   if (result == true && mounted) {
                                     _loadUserProfile();
@@ -302,12 +315,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 32, vertical: 12),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(24),
                                   ),
                                   elevation: 4,
-                                  shadowColor: AppColors.primary.withOpacity(0.3),
+                                  shadowColor:
+                                      AppColors.primary.withOpacity(0.3),
                                 ),
                                 child: const Text(
                                   'Edit Profile',
@@ -326,13 +341,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildMenuItem(
                           icon: Icons.local_shipping_outlined,
                           title: 'My Orders',
-                          onTap: () => Navigator.pushNamed(context, '/order-list'),
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/order-list'),
                           isDark: isDark,
                         ),
                         _buildMenuItem(
                           icon: Icons.location_on_outlined,
                           title: 'Addresses',
-                          onTap: () => Navigator.pushNamed(context, '/address-management'),
+                          onTap: () => Navigator.pushNamed(
+                              context, '/address-management'),
                           isDark: isDark,
                         ),
 
@@ -349,25 +366,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildMenuItem(
                           icon: Icons.help_outline,
                           title: 'Help & Support',
-                          onTap: () => Navigator.pushNamed(context, '/help-support'),
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/help-support'),
                           isDark: isDark,
                         ),
                         _buildMenuItem(
                           icon: Icons.info_outline,
                           title: 'About Us',
-                          onTap: () => Navigator.pushNamed(context, '/about-us'),
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/about-us'),
                           isDark: isDark,
                         ),
                         _buildMenuItem(
                           icon: Icons.description_outlined,
                           title: 'Terms & Conditions',
-                          onTap: () => Navigator.pushNamed(context, '/terms-conditions'),
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/terms-conditions'),
                           isDark: isDark,
                         ),
                         _buildMenuItem(
                           icon: Icons.security_outlined,
                           title: 'Privacy Policy',
-                          onTap: () => Navigator.pushNamed(context, '/privacy-policy'),
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/privacy-policy'),
                           isDark: isDark,
                         ),
 
@@ -383,8 +404,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.red,
                                     side: const BorderSide(color: Colors.red),
-                                    backgroundColor: Colors.red.withOpacity(0.05),
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    backgroundColor:
+                                        Colors.red.withOpacity(0.05),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 14),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -392,7 +415,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.delete_forever_outlined, size: 20),
+                                      Icon(Icons.delete_forever_outlined,
+                                          size: 20),
                                       SizedBox(width: 8),
                                       Text(
                                         'Delete Account',
@@ -415,8 +439,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     side: BorderSide(
                                       color: AppColors.primary.withOpacity(0.2),
                                     ),
-                                    backgroundColor: AppColors.primary.withOpacity(0.05),
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    backgroundColor:
+                                        AppColors.primary.withOpacity(0.05),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 14),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -452,11 +478,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        );
-      }
+        ],
+      ),
+    );
+  }
 
   Widget _buildThemeSelector(bool isDark) {
     final selected = _themeController.themeMode;
@@ -500,7 +528,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: isDark ? const Color(0xFF1E293B) : Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             child: Row(
@@ -572,7 +601,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     color: isSelected
                         ? Colors.white
-                        : (isDark ? Colors.grey.shade300 : const Color(0xFF0F172A)),
+                        : (isDark
+                            ? Colors.grey.shade300
+                            : const Color(0xFF0F172A)),
                   ),
                 ),
               ],
@@ -592,7 +623,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
-          color: (isDark ? Colors.white : const Color(0xFF0F172A)).withOpacity(0.7),
+          color: (isDark ? Colors.white : const Color(0xFF0F172A))
+              .withOpacity(0.7),
         ),
       ),
     );

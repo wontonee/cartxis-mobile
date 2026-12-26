@@ -6,10 +6,11 @@ import 'package:cartxis_app/data/models/product_model.dart';
 import 'package:cartxis_app/presentation/screens/products/product_detail_screen.dart';
 import 'package:cartxis_app/presentation/utils/cart_feedback.dart';
 import '../../widgets/skeleton_loader.dart';
+import '../../widgets/stable_async_body.dart';
 
 class FlashSalesScreen extends StatefulWidget {
   final VoidCallback? onCartChanged;
-  
+
   const FlashSalesScreen({super.key, this.onCartChanged});
 
   @override
@@ -20,13 +21,13 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
   final _productService = ProductService();
   final _cartService = CartService();
   final _scrollController = ScrollController();
-  
+
   List<ProductModel> _products = [];
   bool _isLoadingInitial = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
   int? _addingToCartProductId;
-  
+
   int _currentPage = 1;
   final int _perPage = 20;
 
@@ -44,7 +45,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       if (!_isLoadingMore && _hasMore) {
         _loadMoreProducts();
       }
@@ -93,11 +95,11 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
       final newProducts = await _productService.getOnSaleProducts(
         limit: nextPage * _perPage,
       );
-      
+
       if (mounted) {
         // Skip products we already have
         final productsToAdd = newProducts.skip(_products.length).toList();
-        
+
         setState(() {
           _products.addAll(productsToAdd);
           _currentPage = nextPage;
@@ -161,7 +163,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF101922) : Colors.white,
         elevation: 0,
@@ -188,32 +191,36 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
         ),
         centerTitle: true,
       ),
-      body: _isLoadingInitial
-          ? _buildLoadingSkeleton()
-          : _products.isEmpty
-              ? _buildEmptyState(isDark)
-              : RefreshIndicator(
-                  onRefresh: _loadProducts,
-                  child: GridView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.7,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                    ),
-                    itemCount: _products.length + (_isLoadingMore ? 2 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= _products.length) {
-                        return const ProductCardSkeleton();
-                      }
-                      
-                      final product = _products[index];
-                      return _buildProductCard(product, isDark);
-                    },
-                  ),
-                ),
+      body: StableIndexedBody(
+        index: _isLoadingInitial ? 0 : (_products.isEmpty ? 1 : 2),
+        sizing: StackFit.expand,
+        children: [
+          _buildLoadingSkeleton(),
+          _buildEmptyState(isDark),
+          RefreshIndicator(
+            onRefresh: _loadProducts,
+            child: GridView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.7,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+              ),
+              itemCount: _products.length + (_isLoadingMore ? 2 : 0),
+              itemBuilder: (context, index) {
+                if (index >= _products.length) {
+                  return const ProductCardSkeleton();
+                }
+
+                final product = _products[index];
+                return _buildProductCard(product, isDark);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -270,9 +277,10 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
       if (firstImage is String) {
         imageUrl = firstImage;
       } else if (firstImage is Map<String, dynamic>) {
-        imageUrl = firstImage['url']?.toString() ?? 
-                   firstImage['path']?.toString() ?? 
-                   firstImage['image']?.toString() ?? '';
+        imageUrl = firstImage['url']?.toString() ??
+            firstImage['path']?.toString() ??
+            firstImage['image']?.toString() ??
+            '';
       }
     }
     final displayImageUrl = imageUrl.isEmpty
@@ -311,7 +319,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(12)),
                   child: Container(
                     height: 140,
                     width: double.infinity,
@@ -330,7 +339,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
                     top: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.red.shade500,
                         borderRadius: BorderRadius.circular(20),
@@ -349,7 +359,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
                   top: 8,
                   right: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.orange.shade500,
                       borderRadius: BorderRadius.circular(20),
@@ -396,7 +407,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    if (product.brand != null && product.brand is Map<String, dynamic>)
+                    if (product.brand != null &&
+                        product.brand is Map<String, dynamic>)
                       Text(
                         (product.brand as Map<String, dynamic>)['name'] ?? '',
                         style: TextStyle(
@@ -415,7 +427,8 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (product.specialPrice != null && product.specialPrice! > 0)
+                              if (product.specialPrice != null &&
+                                  product.specialPrice! > 0)
                                 Text(
                                   '${product.currency} ${product.price.toStringAsFixed(2)}',
                                   style: TextStyle(
@@ -461,7 +474,9 @@ class _FlashSalesScreenState extends State<FlashSalesScreen> {
                                       padding: EdgeInsets.all(6),
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                Colors.white),
                                       ),
                                     ),
                                   )

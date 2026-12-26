@@ -31,7 +31,8 @@ void main() {
       expect(isBenignImageLoadError(Exception('Null check operator')), isFalse);
       expect(isBenignImageLoadError(StateError('bad state')), isFalse);
       expect(
-        isBenignImageLoadError(Exception('HTTP request failed, statusCode: 500')),
+        isBenignImageLoadError(
+            Exception('HTTP request failed, statusCode: 500')),
         isFalse,
       );
     });
@@ -72,9 +73,21 @@ void main() {
       );
     });
 
+    test('matches semantics parentDataDirty assert from Crashlytics 1.0.4', () {
+      expect(
+        isBenignFlutterFrameworkError(
+          Exception(
+            "'package:flutter/src/rendering/object.dart': Failed assertion: line 5466 pos 14: '!semantics.parentDataDirty': is not true.",
+          ),
+        ),
+        isTrue,
+      );
+    });
+
     test('does not treat real exceptions as layout noise', () {
       expect(
-        isBenignFlutterFrameworkError(Exception('Null check operator used on a null value')),
+        isBenignFlutterFrameworkError(
+            Exception('Null check operator used on a null value')),
         isFalse,
       );
       expect(isBenignFlutterFrameworkError(StateError('bad state')), isFalse);
@@ -92,6 +105,14 @@ void main() {
       expect(
         isNonFatalFlutterError(
           Exception('HTTP request failed, statusCode: 404, https://x/a.jpg'),
+        ),
+        isTrue,
+      );
+      expect(
+        isNonFatalFlutterError(
+          Exception(
+            "Failed assertion: '!semantics.parentDataDirty': is not true.",
+          ),
         ),
         isTrue,
       );

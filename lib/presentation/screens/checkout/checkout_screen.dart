@@ -5,6 +5,7 @@ import 'package:cartxis_app/data/services/checkout_service.dart';
 import 'package:cartxis_app/presentation/screens/checkout/add_address_screen.dart';
 import 'package:cartxis_app/presentation/screens/checkout/shipping_screen.dart';
 import 'package:cartxis_app/presentation/widgets/price_text.dart';
+import 'package:cartxis_app/presentation/widgets/stable_async_body.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Map<String, dynamic> checkoutData;
@@ -51,7 +52,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() => _isLoadingAddresses = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to fetch addresses: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Failed to fetch addresses: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -60,29 +63,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _selectShippingAddress(int addressId) async {
     try {
       setState(() => _isSavingAddress = true);
-      
+
       // Find the selected address from the list
       final selectedAddr = _addresses.firstWhere(
         (addr) => addr['id'] == addressId,
         orElse: () => throw Exception('Address not found'),
       );
-      
+
       // Extract address details with field name mapping
       final firstName = selectedAddr['first_name']?.toString() ?? '';
       final lastName = selectedAddr['last_name']?.toString() ?? '';
       final phone = selectedAddr['phone']?.toString() ?? '';
-      final addressLine1 = selectedAddr['address1']?.toString() ?? 
-                          selectedAddr['address_line1']?.toString() ?? 
-                          selectedAddr['address_line_1']?.toString() ?? '';
-      final addressLine2 = selectedAddr['address2']?.toString() ?? 
-                          selectedAddr['address_line2']?.toString() ?? 
-                          selectedAddr['address_line_2']?.toString();
+      final addressLine1 = selectedAddr['address1']?.toString() ??
+          selectedAddr['address_line1']?.toString() ??
+          selectedAddr['address_line_1']?.toString() ??
+          '';
+      final addressLine2 = selectedAddr['address2']?.toString() ??
+          selectedAddr['address_line2']?.toString() ??
+          selectedAddr['address_line_2']?.toString();
       final city = selectedAddr['city']?.toString() ?? '';
       final state = selectedAddr['state']?.toString() ?? '';
-      final postalCode = selectedAddr['zip_code']?.toString() ?? 
-                        selectedAddr['postal_code']?.toString() ?? '';
+      final postalCode = selectedAddr['zip_code']?.toString() ??
+          selectedAddr['postal_code']?.toString() ??
+          '';
       final country = selectedAddr['country']?.toString() ?? 'IN';
-      
+
       await _checkoutService.setShippingAddress(
         firstName: firstName,
         lastName: lastName,
@@ -94,7 +99,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         postalCode: postalCode,
         country: country,
       );
-      
+
       setState(() {
         _selectedShippingAddressId = addressId;
         _isSavingAddress = false;
@@ -144,9 +149,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(useShippingAddress 
-              ? 'Using shipping address for billing'
-              : 'Billing address saved'),
+            content: Text(useShippingAddress
+                ? 'Using shipping address for billing'
+                : 'Billing address saved'),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 2),
           ),
@@ -183,7 +188,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         (addr) => addr['id'] == _selectedShippingAddressId,
         orElse: () => {},
       );
-      
+
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -239,10 +244,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               'Order Summary',
               Column(
                 children: [
-                  _buildSummaryRow('Items', '$itemsCount', isDark, isItemCount: true),
+                  _buildSummaryRow('Items', '$itemsCount', isDark,
+                      isItemCount: true),
                   _buildSummaryRow('Subtotal', subtotal, isDark),
                   if (discount > 0)
-                    _buildSummaryRow('Discount', -discount, isDark, isDiscount: true),
+                    _buildSummaryRow('Discount', -discount, isDark,
+                        isDiscount: true),
                   const Divider(height: 24),
                   _buildSummaryRow('Total', total, isDark, isBold: true),
                 ],
@@ -256,12 +263,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               'Cart Items ($itemsCount)',
               Column(
                 children: items.map<Widget>((item) {
-                  final product = item['product'] as Map<String, dynamic>? ?? {};
+                  final product =
+                      item['product'] as Map<String, dynamic>? ?? {};
                   final quantity = item['quantity'] ?? 0;
                   final price = (item['price'] as num?)?.toDouble() ?? 0.0;
-                  final itemSubtotal = (item['subtotal'] as num?)?.toDouble() ?? 0.0;
+                  final itemSubtotal =
+                      (item['subtotal'] as num?)?.toDouble() ?? 0.0;
                   final productName = product['name'] ?? 'Unknown Product';
-                  
+
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Row(
@@ -330,150 +339,178 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _buildSection(
               isDark,
               'Shipping Address',
-              _isLoadingAddresses
-                  ? const Center(child: CircularProgressIndicator())
-                  : _addresses.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Icon(Icons.location_off_outlined, size: 48, color: Colors.grey.shade400),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'No shipping address added',
-                                  style: TextStyle(color: Colors.grey.shade600),
+              StableIndexedBody(
+                index: _isLoadingAddresses ? 0 : (_addresses.isEmpty ? 1 : 2),
+                children: [
+                  const Center(child: CircularProgressIndicator()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.location_off_outlined,
+                              size: 48, color: Colors.grey.shade400),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No shipping address added',
+                            style: TextStyle(color: Colors.grey.shade600),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const AddAddressScreen(),
                                 ),
-                                const SizedBox(height: 16),
-                                ElevatedButton.icon(
-                                  onPressed: () async {
-                                    final result = await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => const AddAddressScreen(),
+                              );
+                              if (result != null && mounted) {
+                                _fetchAddresses();
+                              }
+                            },
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add Address'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      ..._addresses.map<Widget>((address) {
+                        final isSelected =
+                            _selectedShippingAddressId == address['id'];
+                        return GestureDetector(
+                          onTap: _isSavingAddress
+                              ? null
+                              : () {
+                                  _selectShippingAddress(address['id']);
+                                },
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF1A2633)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : Colors.grey.shade300,
+                                width: isSelected ? 2 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isSelected
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_unchecked,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : Colors.grey,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            address['full_name'] ?? 'N/A',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : Colors.black87,
+                                            ),
+                                          ),
+                                          if (address['is_default_shipping'] ==
+                                              true) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary
+                                                    .withOpacity(0.1),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: const Text(
+                                                'Default',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  color: AppColors.primary,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
-                                    );
-                                    if (result != null && mounted) {
-                                      _fetchAddresses();
-                                    }
-                                  },
-                                  icon: const Icon(Icons.add),
-                                  label: const Text('Add Address'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        address['formatted_address'] ?? 'N/A',
+                                        style: TextStyle(
+                                          color: isDark
+                                              ? Colors.white70
+                                              : Colors.black54,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      if (address['phone'] != null) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Phone: ${address['phone']}',
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        )
-                      : Column(
-                          children: [
-                            ..._addresses.map<Widget>((address) {
-                              final isSelected = _selectedShippingAddressId == address['id'];
-                              return GestureDetector(
-                                onTap: _isSavingAddress ? null : () {
-                                  _selectShippingAddress(address['id']);
-                                },
-                                child: Container(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1A2633) : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isSelected ? AppColors.primary : Colors.grey.shade300,
-                                      width: isSelected ? 2 : 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                                        color: isSelected ? AppColors.primary : Colors.grey,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Text(
-                                                  address['full_name'] ?? 'N/A',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: isDark ? Colors.white : Colors.black87,
-                                                  ),
-                                                ),
-                                                if (address['is_default_shipping'] == true) ...[
-                                                  const SizedBox(width: 8),
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors.primary.withOpacity(0.1),
-                                                      borderRadius: BorderRadius.circular(4),
-                                                    ),
-                                                    child: const Text(
-                                                      'Default',
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        color: AppColors.primary,
-                                                        fontWeight: FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              address['formatted_address'] ?? 'N/A',
-                                              style: TextStyle(
-                                                color: isDark ? Colors.white70 : Colors.black54,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                            if (address['phone'] != null) ...[
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                'Phone: ${address['phone']}',
-                                                style: TextStyle(
-                                                  color: isDark ? Colors.white70 : Colors.black54,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                final result = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const AddAddressScreen(),
-                                  ),
-                                );
-                                if (result != null && mounted) {
-                                  _fetchAddresses();
-                                }
-                              },
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add New Address'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                                side: const BorderSide(color: AppColors.primary),
-                              ),
+                        );
+                      }).toList(),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AddAddressScreen(),
                             ),
-                          ],
+                          );
+                          if (result != null && mounted) {
+                            _fetchAddresses();
+                          }
+                        },
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add New Address'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
                         ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -481,146 +518,183 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             _buildSection(
               isDark,
               'Billing Address',
-              _isLoadingAddresses
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        // Option to use shipping address
-                        CheckboxListTile(
-                          value: _useShippingAddressForBilling,
-                          onChanged: (value) async {
-                            if (value == true && _selectedShippingAddressId == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please select shipping address first'),
-                                  backgroundColor: Colors.orange,
-                                ),
-                              );
-                              return;
-                            }
-                            
-                            setState(() {
-                              _useShippingAddressForBilling = value ?? false;
-                              if (value == true) {
-                                _selectedBillingAddressId = null;
-                              }
-                            });
-                            
+              StableIndexedBody(
+                index: _isLoadingAddresses ? 0 : 1,
+                children: [
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      // Option to use shipping address
+                      CheckboxListTile(
+                        value: _useShippingAddressForBilling,
+                        onChanged: (value) async {
+                          if (value == true &&
+                              _selectedShippingAddressId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Please select shipping address first'),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                            return;
+                          }
+
+                          setState(() {
+                            _useShippingAddressForBilling = value ?? false;
                             if (value == true) {
-                              await _setBillingAddress(useShippingAddress: true);
+                              _selectedBillingAddressId = null;
+                            }
+                          });
+
+                          if (value == true) {
+                            await _setBillingAddress(useShippingAddress: true);
+                          }
+                        },
+                        title: const Text('Same as shipping address'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+
+                      if (!_useShippingAddressForBilling) ...[
+                        const SizedBox(height: 8),
+                        if (_addresses.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Column(
+                              children: [
+                                Icon(Icons.receipt_long_outlined,
+                                    size: 48, color: Colors.grey.shade400),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'No billing address added',
+                                  style: TextStyle(color: Colors.grey.shade600),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          ..._addresses.map<Widget>((address) {
+                            final isSelected =
+                                _selectedBillingAddressId == address['id'];
+                            return GestureDetector(
+                              onTap: _isSavingAddress
+                                  ? null
+                                  : () {
+                                      _selectBillingAddress(address['id']);
+                                    },
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF1A2633)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : Colors.grey.shade300,
+                                    width: isSelected ? 2 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isSelected
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_unchecked,
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : Colors.grey,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${address['first_name'] ?? ''} ${address['last_name'] ?? ''}'
+                                                .trim(),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            address['address_line1'] ?? '',
+                                            style: TextStyle(
+                                                color: isDark
+                                                    ? Colors.white70
+                                                    : Colors.black87),
+                                          ),
+                                          if (address['address_line2'] !=
+                                                  null &&
+                                              address['address_line2']
+                                                  .toString()
+                                                  .isNotEmpty)
+                                            Text(
+                                              address['address_line2'],
+                                              style: TextStyle(
+                                                  color: isDark
+                                                      ? Colors.white70
+                                                      : Colors.black87),
+                                            ),
+                                          Text(
+                                            '${address['city'] ?? ''}, ${address['state'] ?? ''} ${address['postal_code'] ?? ''}',
+                                            style: TextStyle(
+                                                color: isDark
+                                                    ? Colors.white70
+                                                    : Colors.black87),
+                                          ),
+                                          if (address['phone'] != null)
+                                            Text(
+                                              'Phone: ${address['phone']}',
+                                              style: TextStyle(
+                                                  color: isDark
+                                                      ? Colors.white60
+                                                      : Colors.black54,
+                                                  fontSize: 12),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        const SizedBox(height: 8),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const AddAddressScreen(),
+                              ),
+                            );
+                            if (result == true) {
+                              _fetchAddresses();
                             }
                           },
-                          title: const Text('Same as shipping address'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        
-                        if (!_useShippingAddressForBilling) ...[
-                          const SizedBox(height: 8),
-                          if (_addresses.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              child: Column(
-                                children: [
-                                  Icon(Icons.receipt_long_outlined, size: 48, color: Colors.grey.shade400),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'No billing address added',
-                                    style: TextStyle(color: Colors.grey.shade600),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            ..._addresses.map<Widget>((address) {
-                              final isSelected = _selectedBillingAddressId == address['id'];
-                              return GestureDetector(
-                                onTap: _isSavingAddress ? null : () {
-                                  _selectBillingAddress(address['id']);
-                                },
-                                child: Container(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1A2633) : Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isSelected ? AppColors.primary : Colors.grey.shade300,
-                                      width: isSelected ? 2 : 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                                        color: isSelected ? AppColors.primary : Colors.grey,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '${address['first_name'] ?? ''} ${address['last_name'] ?? ''}'.trim(),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              address['address_line1'] ?? '',
-                                              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
-                                            ),
-                                            if (address['address_line2'] != null && address['address_line2'].toString().isNotEmpty)
-                                              Text(
-                                                address['address_line2'],
-                                                style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
-                                              ),
-                                            Text(
-                                              '${address['city'] ?? ''}, ${address['state'] ?? ''} ${address['postal_code'] ?? ''}',
-                                              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
-                                            ),
-                                            if (address['phone'] != null)
-                                              Text(
-                                                'Phone: ${address['phone']}',
-                                                style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 12),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }),
-                          const SizedBox(height: 8),
-                          ElevatedButton.icon(
-                            onPressed: () async {
-                              final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const AddAddressScreen(),
-                                ),
-                              );
-                              if (result == true) {
-                                _fetchAddresses();
-                              }
-                            },
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add Billing Address'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                            ),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add Billing Address'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 80),
           ],
@@ -640,12 +714,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         child: SafeArea(
           child: ElevatedButton(
-            onPressed: (_selectedShippingAddressId == null || 
-                       (!_useShippingAddressForBilling && _selectedBillingAddressId == null))
-              ? null 
-              : () {
-                  _proceedToShipping();
-                },
+            onPressed: (_selectedShippingAddressId == null ||
+                    (!_useShippingAddressForBilling &&
+                        _selectedBillingAddressId == null))
+                ? null
+                : () {
+                    _proceedToShipping();
+                  },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -699,7 +774,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  Widget _buildSummaryRow(String label, dynamic value, bool isDark, {bool isBold = false, bool isDiscount = false, bool isItemCount = false}) {
+  Widget _buildSummaryRow(String label, dynamic value, bool isDark,
+      {bool isBold = false,
+      bool isDiscount = false,
+      bool isItemCount = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -724,10 +802,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             )
           else
             StyledPriceText(
-              amount: value is double ? value : double.tryParse(value.toString()) ?? 0.0,
+              amount: value is double
+                  ? value
+                  : double.tryParse(value.toString()) ?? 0.0,
               fontSize: isBold ? 18 : 14,
               fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-              color: isDiscount ? Colors.green : (isBold ? AppColors.primary : (isDark ? Colors.white : Colors.black87)),
+              color: isDiscount
+                  ? Colors.green
+                  : (isBold
+                      ? AppColors.primary
+                      : (isDark ? Colors.white : Colors.black87)),
             ),
         ],
       ),

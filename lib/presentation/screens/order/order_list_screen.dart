@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cartxis_app/core/constants/app_colors.dart';
 import 'package:cartxis_app/data/services/order_service.dart';
 import 'package:cartxis_app/presentation/widgets/price_text.dart';
+import 'package:cartxis_app/presentation/widgets/stable_async_body.dart';
 import 'package:intl/intl.dart';
 
 class OrderListScreen extends StatefulWidget {
@@ -59,7 +60,7 @@ class _OrderListScreenState extends State<OrderListScreen>
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         final idx = _tabController.index;
-        
+
         // Lazily load the tab the first time it is selected
         if (!_ordersCache.containsKey(idx)) {
           _loadOrdersForTab(idx);
@@ -123,8 +124,7 @@ class _OrderListScreenState extends State<OrderListScreen>
       setState(() {
         _loadingMap[tabIndex] = false;
         _errorMap[tabIndex] = true;
-        _errorMessages[tabIndex] =
-            e.toString().replaceFirst('Exception: ', '');
+        _errorMessages[tabIndex] = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
@@ -223,10 +223,9 @@ class _OrderListScreenState extends State<OrderListScreen>
           // Header
           Container(
             decoration: BoxDecoration(
-              color: (isDark
-                      ? const Color(0xFF101922)
-                      : const Color(0xFFF6F7F8))
-                  .withOpacity(0.95),
+              color:
+                  (isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8))
+                      .withOpacity(0.95),
               border: Border(
                 bottom: BorderSide(
                   color: isDark
@@ -245,9 +244,7 @@ class _OrderListScreenState extends State<OrderListScreen>
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(
                         Icons.arrow_back,
-                        color: isDark
-                            ? Colors.white
-                            : const Color(0xFF0F172A),
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
                       padding: EdgeInsets.zero,
                       constraints:
@@ -265,9 +262,8 @@ class _OrderListScreenState extends State<OrderListScreen>
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0F172A),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                       ),
                     ),
@@ -279,9 +275,7 @@ class _OrderListScreenState extends State<OrderListScreen>
                       ),
                       icon: Icon(
                         Icons.refresh,
-                        color: isDark
-                            ? Colors.white
-                            : const Color(0xFF0F172A),
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
                       padding: EdgeInsets.zero,
                       constraints:
@@ -296,8 +290,7 @@ class _OrderListScreenState extends State<OrderListScreen>
           // Tabs
           Container(
             decoration: BoxDecoration(
-              color:
-                  isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+              color: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
               border: Border(
                 bottom: BorderSide(
                   color: isDark
@@ -315,10 +308,10 @@ class _OrderListScreenState extends State<OrderListScreen>
               labelColor: AppColors.primary,
               unselectedLabelColor:
                   isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              labelStyle: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.bold),
-              unselectedLabelStyle: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w500),
+              labelStyle:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              unselectedLabelStyle:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               tabs: _tabs.map((tab) => Tab(text: tab)).toList(),
             ),
@@ -345,68 +338,68 @@ class _OrderListScreenState extends State<OrderListScreen>
 
     // Initial loading — show skeleton cards.
     // Also covers the brief frame before _loadingMap is set to true.
-    if (orders == null && !hasError) {
-      // Trigger load if not already in flight
-      if (_loadingMap[tabIndex] != true) {
-        WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _loadOrdersForTab(tabIndex));
-      }
-      return _buildSkeletonList(isDark);
+    if (orders == null && !hasError && _loadingMap[tabIndex] != true) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _loadOrdersForTab(tabIndex));
     }
 
-    // Initial error
-    if (orders == null && hasError) {
-      return _buildErrorState(
-        _errorMessages[tabIndex] ?? 'Something went wrong',
-        isDark,
-        onRetry: () => _loadOrdersForTab(tabIndex, refresh: true),
-      );
-    }
-
-    // Empty
-    if (orders != null && orders.isEmpty && !isLoading) {
-      return _buildEmptyState(isDark);
-    }
-
-    // Order list
     final list = orders ?? [];
-    // hasMore: only true once we've received a response saying there are more pages
     final hasMore = _hasMoreMap[tabIndex] == true;
-    // Show bottom spinner only when actively fetching the next page
     final showBottomLoader = isLoading && list.isNotEmpty;
-    return RefreshIndicator(
-      onRefresh: () => _loadOrdersForTab(tabIndex, refresh: true),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (hasMore &&
-              !isLoading &&
-              notification is ScrollEndNotification &&
-              notification.metrics.pixels >=
-                  notification.metrics.maxScrollExtent - 200) {
-            _loadOrdersForTab(tabIndex);
-          }
-          return false;
-        },
-        child: ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: list.length + (showBottomLoader ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == list.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              );
-            }
-            return _buildOrderCard(list[index], isDark);
-          },
+    final index = (orders == null && !hasError)
+        ? 0
+        : (orders == null && hasError)
+            ? 1
+            : (orders != null && orders.isEmpty && !isLoading)
+                ? 2
+                : 3;
+
+    return StableIndexedBody(
+      index: index,
+      sizing: StackFit.expand,
+      children: [
+        _buildSkeletonList(isDark),
+        _buildErrorState(
+          _errorMessages[tabIndex] ?? 'Something went wrong',
+          isDark,
+          onRetry: () => _loadOrdersForTab(tabIndex, refresh: true),
         ),
-      ),
+        _buildEmptyState(isDark),
+        RefreshIndicator(
+          onRefresh: () => _loadOrdersForTab(tabIndex, refresh: true),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (hasMore &&
+                  !isLoading &&
+                  notification is ScrollEndNotification &&
+                  notification.metrics.pixels >=
+                      notification.metrics.maxScrollExtent - 200) {
+                _loadOrdersForTab(tabIndex);
+              }
+              return false;
+            },
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: list.length + (showBottomLoader ? 1 : 0),
+              itemBuilder: (context, itemIndex) {
+                if (itemIndex == list.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                }
+                return _buildOrderCard(list[itemIndex], isDark);
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -423,8 +416,7 @@ class _OrderListScreenState extends State<OrderListScreen>
         color: isDark ? const Color(0xFF1C2A36) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
         ),
         boxShadow: isDark
             ? []
@@ -444,10 +436,9 @@ class _OrderListScreenState extends State<OrderListScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: (isDark
-                        ? const Color(0xFF1E293B)
-                        : const Color(0xFFF8FAFC))
-                    .withOpacity(0.5),
+                color:
+                    (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC))
+                        .withOpacity(0.5),
                 border: Border(
                   bottom: BorderSide(
                     color: (isDark
@@ -481,16 +472,15 @@ class _OrderListScreenState extends State<OrderListScreen>
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0F172A),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                       ),
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: _statusBgColor(order.status, isDark),
                       borderRadius: BorderRadius.circular(20),
@@ -544,9 +534,8 @@ class _OrderListScreenState extends State<OrderListScreen>
                           ? Image.network(
                               firstItem!.productImage!,
                               fit: BoxFit.cover,
-                              colorBlendMode: isCancelled
-                                  ? BlendMode.saturation
-                                  : null,
+                              colorBlendMode:
+                                  isCancelled ? BlendMode.saturation : null,
                               color: isCancelled ? Colors.grey : null,
                               errorBuilder: (context, _, __) => Center(
                                 child: Icon(
@@ -603,9 +592,8 @@ class _OrderListScreenState extends State<OrderListScreen>
                           color: isCancelled
                               ? Colors.grey.shade500
                               : AppColors.primary,
-                          decoration: isCancelled
-                              ? TextDecoration.lineThrough
-                              : null,
+                          decoration:
+                              isCancelled ? TextDecoration.lineThrough : null,
                         ),
                       ],
                     ),
@@ -638,12 +626,10 @@ class _OrderListScreenState extends State<OrderListScreen>
             foregroundColor:
                 isDark ? Colors.grey.shade300 : Colors.grey.shade700,
             side: BorderSide(
-              color: isDark
-                  ? const Color(0xFF334155)
-                  : const Color(0xFFE2E8F0),
+              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
             ),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           child: const Text('View Details',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
@@ -671,8 +657,8 @@ class _OrderListScreenState extends State<OrderListScreen>
                       borderRadius: BorderRadius.circular(8)),
                 ),
                 child: const Text('View Details',
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w500)),
+                    style:
+                        TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
               ),
             ),
           ),
@@ -695,8 +681,8 @@ class _OrderListScreenState extends State<OrderListScreen>
                       borderRadius: BorderRadius.circular(8)),
                 ),
                 child: const Text('Leave Review',
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w500)),
+                    style:
+                        TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
               ),
             ),
           ),
@@ -714,13 +700,11 @@ class _OrderListScreenState extends State<OrderListScreen>
           foregroundColor: Colors.white,
           elevation: 2,
           shadowColor: AppColors.primary.withOpacity(0.3),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         child: Text(
           status == 'shipped' ? 'Track Order' : 'View Details',
-          style:
-              const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
       ),
     );
@@ -783,8 +767,7 @@ class _OrderListScreenState extends State<OrderListScreen>
   }
 
   Widget _buildSkeletonCard(bool isDark) {
-    final base =
-        isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    final base = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
     final highlight =
         isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
     final color = Color.lerp(base, highlight, _shimmerController.value)!;
@@ -795,8 +778,7 @@ class _OrderListScreenState extends State<OrderListScreen>
         color: isDark ? const Color(0xFF1C2A36) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
         ),
       ),
       child: Column(
@@ -805,10 +787,9 @@ class _OrderListScreenState extends State<OrderListScreen>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: (isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFF8FAFC))
-                  .withValues(alpha: 0.5),
+              color:
+                  (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC))
+                      .withValues(alpha: 0.5),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(12)),
             ),
@@ -823,11 +804,7 @@ class _OrderListScreenState extends State<OrderListScreen>
                     _SkeletonBox(width: 150, height: 14, color: color),
                   ],
                 ),
-                _SkeletonBox(
-                    width: 72,
-                    height: 26,
-                    color: color,
-                    radius: 20),
+                _SkeletonBox(width: 72, height: 26, color: color, radius: 20),
               ],
             ),
           ),
@@ -836,17 +813,14 @@ class _OrderListScreenState extends State<OrderListScreen>
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                _SkeletonBox(
-                    width: 80, height: 80, color: color, radius: 8),
+                _SkeletonBox(width: 80, height: 80, color: color, radius: 8),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SkeletonBox(
-                          width: double.infinity,
-                          height: 14,
-                          color: color),
+                          width: double.infinity, height: 14, color: color),
                       const SizedBox(height: 8),
                       _SkeletonBox(width: 100, height: 12, color: color),
                       const SizedBox(height: 14),
@@ -861,10 +835,7 @@ class _OrderListScreenState extends State<OrderListScreen>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: _SkeletonBox(
-                width: double.infinity,
-                height: 36,
-                color: color,
-                radius: 8),
+                width: double.infinity, height: 36, color: color, radius: 8),
           ),
         ],
       ),
