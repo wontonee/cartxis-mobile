@@ -5,6 +5,7 @@ import 'package:cartxis_app/data/services/wishlist_service.dart';
 import 'package:cartxis_app/data/services/cart_service.dart';
 import 'package:cartxis_app/data/models/wishlist_model.dart';
 import 'package:cartxis_app/presentation/widgets/skeleton_loader.dart';
+import 'package:cartxis_app/presentation/widgets/stable_async_body.dart';
 
 class WishlistScreen extends StatefulWidget {
   const WishlistScreen({super.key});
@@ -235,65 +236,68 @@ class _WishlistScreenState extends State<WishlistScreen> {
         children: [
           // Product Grid
           Expanded(
-            child: Stack(
+            child: StableIndexedBody(
+              index: _isLoading
+                  ? 0
+                  : (_errorMessage != null
+                      ? 1
+                      : (_wishlistItems.isEmpty ? 2 : 3)),
+              sizing: StackFit.expand,
               children: [
-                if (_isLoading)
-                  GridView.builder(
-                    padding: const EdgeInsets.all(16),
+                GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: _isGridView ? 2 : 1,
+                    childAspectRatio: _isGridView ? 0.58 : 2.5,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                  ),
+                  itemCount: 6,
+                  itemBuilder: (context, index) => const ProductCardSkeleton(),
+                ),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error_outline,
+                            size: 48, color: Colors.red.shade400),
+                        const SizedBox(height: 12),
+                        Text(
+                          _errorMessage ?? '',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Colors.red.shade400, fontSize: 13),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _loadWishlist,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildEmptyState(isDark),
+                RefreshIndicator(
+                  onRefresh: _loadWishlist,
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: _isGridView ? 2 : 1,
-                      childAspectRatio: _isGridView ? 0.58 : 2.5,
+                      // Give list view items more height so text/CTA fit comfortably
+                      mainAxisExtent: _isGridView ? 300 : 220,
                       crossAxisSpacing: 16,
                       mainAxisSpacing: 16,
                     ),
-                    itemCount: 6,
-                    itemBuilder: (context, index) =>
-                        const ProductCardSkeleton(),
-                  )
-                else if (_errorMessage != null)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.error_outline, size: 48, color: Colors.red.shade400),
-                          const SizedBox(height: 12),
-                          Text(
-                            _errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.red.shade400, fontSize: 13),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: _loadWishlist,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_wishlistItems.isEmpty)
-                  _buildEmptyState(isDark)
-                else
-                  RefreshIndicator(
-                    onRefresh: _loadWishlist,
-                    child: GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _isGridView ? 2 : 1,
-                        // Give list view items more height so text/CTA fit comfortably
-                        mainAxisExtent: _isGridView ? 300 : 220,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                      ),
-                      itemCount: _wishlistItems.length,
-                      itemBuilder: (context, index) {
-                        final item = _wishlistItems[index];
-                        return _buildProductCard(item, isDark);
-                      },
-                    ),
+                    itemCount: _wishlistItems.length,
+                    itemBuilder: (context, index) {
+                      final item = _wishlistItems[index];
+                      return _buildProductCard(item, isDark);
+                    },
                   ),
+                ),
               ],
             ),
           ),
@@ -455,64 +459,64 @@ class _WishlistScreenState extends State<WishlistScreen> {
                     ),
                     const SizedBox(height: 4),
                     Row(
-                    children: [
-                      if (product.specialPrice != null &&
-                          product.specialPrice != product.price) ...[
-                        Flexible(
-                          child: PriceText(
-                            amount: product.specialPrice!,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
+                      children: [
+                        if (product.specialPrice != null &&
+                            product.specialPrice != product.price) ...[
+                          Flexible(
+                            child: PriceText(
+                              amount: product.specialPrice!,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: PriceText(
+                              amount: product.price,
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: Colors.grey.shade400,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          Flexible(
+                            child: PriceText(
+                              amount: product.price,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        const Spacer(),
+                        GestureDetector(
+                          onTap: isAvailable ? () => _addToCart(item) : null,
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: isAvailable
+                                  ? AppColors.primary
+                                  : Colors.grey.shade400,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add,
+                              size: 16,
+                              color: Colors.white,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: PriceText(
-                            amount: product.price,
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: Colors.grey.shade400,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ),
-                      ] else
-                        Flexible(
-                          child: PriceText(
-                            amount: product.price,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: isAvailable ? () => _addToCart(item) : null,
-                        child: Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: isAvailable
-                                ? AppColors.primary
-                                : Colors.grey.shade400,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.add,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

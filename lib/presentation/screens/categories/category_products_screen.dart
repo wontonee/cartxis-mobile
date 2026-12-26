@@ -7,6 +7,7 @@ import '../../../data/services/wishlist_service.dart';
 import '../../utils/cart_feedback.dart';
 import '../../widgets/skeleton_loader.dart';
 import '../../widgets/price_text.dart';
+import '../../widgets/stable_async_body.dart';
 
 class CategoryProductsScreen extends StatefulWidget {
   final int categoryId;
@@ -217,17 +218,20 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
       if (mounted) {
         String errorMessage;
         final errorString = e.toString().toLowerCase();
-        
-        if (errorString.contains('already') && errorString.contains('wishlist')) {
+
+        if (errorString.contains('already') &&
+            errorString.contains('wishlist')) {
           errorMessage = '${product.name} is already in your wishlist';
-        } else if (errorString.contains('network') || errorString.contains('connection')) {
+        } else if (errorString.contains('network') ||
+            errorString.contains('connection')) {
           errorMessage = 'Network error. Please check your connection';
-        } else if (errorString.contains('unauthorized') || errorString.contains('401')) {
+        } else if (errorString.contains('unauthorized') ||
+            errorString.contains('401')) {
           errorMessage = 'Please login to add items to wishlist';
         } else {
           errorMessage = 'Unable to add to wishlist. Please try again';
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
@@ -277,8 +281,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                   _buildSortOption('Name: Z to A', 'name', 'desc', isDark),
                   _buildSortOption(
                       'Newest First', 'created_at', 'desc', isDark),
-                  _buildSortOption(
-                      'Oldest First', 'created_at', 'asc', isDark),
+                  _buildSortOption('Oldest First', 'created_at', 'asc', isDark),
                 ],
               ),
             ),
@@ -360,84 +363,84 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
   }
 
   Widget _buildBody(bool isDark) {
-    if (_isLoading) {
-      return Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: GridView.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _isGridView ? 2 : 1,
-            // Fixed heights prevent RenderFlex overflows when the image + details
-            // exceed the computed height (this was happening in list mode).
-            mainAxisExtent: _isGridView ? 300 : 230,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
+    return StableIndexedBody(
+      index: _isLoading ? 0 : (_products.isEmpty ? 1 : 2),
+      sizing: StackFit.expand,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: GridView.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _isGridView ? 2 : 1,
+              // Fixed heights prevent RenderFlex overflows when the image + details
+              // exceed the computed height (this was happening in list mode).
+              mainAxisExtent: _isGridView ? 300 : 230,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: 6,
+            itemBuilder: (context, index) => const ProductCardSkeleton(),
           ),
-          itemCount: 6,
-          itemBuilder: (context, index) => const ProductCardSkeleton(),
         ),
-      );
-    }
-
-    if (_products.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.shopping_bag_outlined,
-              size: 80,
-              color: Colors.grey.shade400,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No products found',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+        Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.shopping_bag_outlined,
+                size: 80,
+                color: Colors.grey.shade400,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Check back later for new items',
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+              const SizedBox(height: 16),
+              Text(
+                'No products found',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                'Check back later for new items',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
-    }
+        RefreshIndicator(
+          onRefresh: _loadProducts,
+          child: GridView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(16),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _isGridView ? 2 : 1,
+              // Fixed heights prevent RenderFlex overflows when the image + details
+              // exceed the computed height (this was happening in list mode).
+              mainAxisExtent: _isGridView ? 300 : 230,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
+            itemCount: _products.length + (_hasMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= _products.length) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
 
-    return RefreshIndicator(
-      onRefresh: _loadProducts,
-      child: GridView.builder(
-        controller: _scrollController,
-        padding: const EdgeInsets.all(16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: _isGridView ? 2 : 1,
-          // Fixed heights prevent RenderFlex overflows when the image + details
-          // exceed the computed height (this was happening in list mode).
-          mainAxisExtent: _isGridView ? 300 : 230,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
+              final product = _products[index];
+              return _buildProductCard(product, isDark);
+            },
+          ),
         ),
-        itemCount: _products.length + (_hasMore ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index >= _products.length) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-
-          final product = _products[index];
-          return _buildProductCard(product, isDark);
-        },
-      ),
+      ],
     );
   }
 

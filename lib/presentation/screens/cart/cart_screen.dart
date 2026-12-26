@@ -5,6 +5,7 @@ import 'package:cartxis_app/data/services/cart_service.dart';
 import 'package:cartxis_app/data/services/checkout_service.dart';
 import 'package:cartxis_app/presentation/screens/checkout/checkout_screen.dart';
 import '../../widgets/price_text.dart';
+import '../../widgets/stable_async_body.dart';
 
 class CartScreen extends StatefulWidget {
   final VoidCallback? onCartChanged;
@@ -256,115 +257,112 @@ class _CartScreenState extends State<CartScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildBody(bool isDark) {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
+    final hasItems = _cart != null && _cart!.items.isNotEmpty;
+    final index = _isLoading ? 0 : (_error != null ? 1 : (hasItems ? 3 : 2));
 
-    if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
-            const SizedBox(height: 16),
-            Text(
-              'Failed to load cart',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+    return StableIndexedBody(
+      index: index,
+      sizing: StackFit.expand,
+      children: [
+        const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+        Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
+              const SizedBox(height: 16),
+              Text(
+                'Failed to load cart',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(
-                _error!,
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  _error ?? '',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: _loadCart,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                ),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+        Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.shopping_cart_outlined,
+                size: 100,
+                color: Colors.grey.shade300,
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Your cart is empty',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Add products to get started',
                 style: TextStyle(
                   fontSize: 14,
                   color: Colors.grey.shade500,
                 ),
-                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _loadCart,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+              const SizedBox(height: 32),
+              ElevatedButton.icon(
+                onPressed: () {
+                  widget.onContinueShopping?.call();
+                },
+                icon: const Icon(Icons.shopping_bag_outlined),
+                label: const Text('Continue Shopping'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                ),
               ),
-              child: const Text('Retry'),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
-    }
-
-    if (_cart == null || _cart!.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              size: 100,
-              color: Colors.grey.shade300,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Your cart is empty',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add products to get started',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade500,
-              ),
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () {
-                // Call the callback to switch to home tab
-                widget.onContinueShopping?.call();
-              },
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: const Text('Continue Shopping'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadCart,
-      color: AppColors.primary,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Cart Items
-          ..._cart!.items.map((item) => _buildCartItem(item, isDark)),
-
-          const SizedBox(height: 16),
-
-          // Summary Card
-          _buildSummaryCard(isDark),
-        ],
-      ),
+        hasItems
+            ? RefreshIndicator(
+                onRefresh: _loadCart,
+                color: AppColors.primary,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    ..._cart!.items.map((item) => _buildCartItem(item, isDark)),
+                    const SizedBox(height: 16),
+                    _buildSummaryCard(isDark),
+                  ],
+                ),
+              )
+            : const SizedBox.shrink(),
+      ],
     );
   }
 
@@ -477,8 +475,9 @@ class _CartScreenState extends State<CartScreen> with WidgetsBindingObserver {
                                       child: Icon(
                                         Icons.remove,
                                         size: 16,
-                                        color:
-                                            isDark ? Colors.white : Colors.black,
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black,
                                       ),
                                     ),
                                   ),

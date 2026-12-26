@@ -36,6 +36,13 @@ bool isBenignFlutterFrameworkError(Object error) {
       message.contains('is not a subtype of type \'RenderBox\'')) {
     return true;
   }
+  // Flutter semantics flush assert (Crashlytics RenderBox.size on 1.0.4).
+  // Debug-only; still reported as FlutterError if a debug/profile session
+  // reaches Crashlytics. Keep as a safety net after tree-stability fixes.
+  if (message.contains('parentDataDirty') ||
+      message.contains('debugCheckForParentData')) {
+    return true;
+  }
   return false;
 }
 

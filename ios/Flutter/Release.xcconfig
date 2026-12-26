@@ -1,2 +1,13 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Razorpay pods historically excluded arm64 simulators. Override after the
+// includes so Apple Silicon iOS 26 simulators can build.
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = i386
+
+// App Store distribution signing. Automatic signing cannot create a
+// development profile because this team has no registered devices.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Distribution
+DEVELOPMENT_TEAM = L2WU2PSNA9
+PROVISIONING_PROFILE_SPECIFIER = Cartxis App Store

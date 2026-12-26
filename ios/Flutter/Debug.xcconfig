@@ -1,2 +1,6 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// Razorpay pods historically excluded arm64 simulators. Override after the
+// includes so Apple Silicon iOS 26 simulators can build.
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = i386

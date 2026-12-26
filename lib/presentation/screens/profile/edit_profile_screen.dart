@@ -7,6 +7,7 @@ import '../../../data/services/auth_service.dart';
 import '../../../data/models/user_model.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/config/api_config.dart';
+import '../../widgets/stable_async_body.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -35,7 +36,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _obscureCurrentPassword = true;
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
-  
+
   File? _selectedAvatar;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -73,28 +74,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
 
       final user = await _authService.getProfile();
-      
+
       if (mounted) {
         setState(() {
           _user = user;
-          
+
           // Parse first name and last name from full name
           final nameParts = user.name.split(' ');
           _firstNameController.text = nameParts.isNotEmpty ? nameParts[0] : '';
-          _lastNameController.text = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
-          
+          _lastNameController.text =
+              nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
           _emailController.text = user.email;
           _phoneController.text = user.phone ?? '';
           _selectedGender = user.gender;
-          
+
           // Parse date of birth if available
           if (user.dateOfBirth != null && user.dateOfBirth!.isNotEmpty) {
             try {
               _selectedDate = DateTime.parse(user.dateOfBirth!);
-            } catch (e) {
-            }
+            } catch (e) {}
           }
-          
+
           _isLoading = false;
         });
       }
@@ -103,12 +104,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         setState(() {
           _isLoading = false;
         });
-        
+
         String errorMessage = 'Failed to load profile';
         if (e is ApiException) {
           errorMessage = e.message;
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
@@ -155,7 +156,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         maxHeight: 800,
         imageQuality: 85,
       );
-      
+
       if (image != null) {
         setState(() {
           _selectedAvatar = File(image.path);
@@ -208,8 +209,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (_newPasswordController.text.length < 8) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-                content:
-                    Text('Password must be at least 8 characters long')),
+                content: Text('Password must be at least 8 characters long')),
           );
           return;
         }
@@ -268,7 +268,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (e is ApiException) {
             errorMessage = e.message;
             if (e.errors != null) {
-              final errors = e.errors!.values.map((e) => e.join(', ')).join('\n');
+              final errors =
+                  e.errors!.values.map((e) => e.join(', ')).join('\n');
               errorMessage = '$errorMessage\n$errors';
             }
           }
@@ -289,691 +290,822 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF101922).withOpacity(0.95)
-                    : const Color(0xFFF6F7F8).withOpacity(0.95),
-                border: Border(
-                  bottom: BorderSide(
-                    color: isDark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back_ios, size: 20),
-                    padding: EdgeInsets.zero,
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Edit Profile',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      body: StableIndexedBody(
+        index: _isLoading ? 0 : 1,
+        sizing: StackFit.expand,
+        children: [
+          const Center(
+            child: CircularProgressIndicator(),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                // Header
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF101922).withOpacity(0.95)
+                        : const Color(0xFFF6F7F8).withOpacity(0.95),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF1F2937)
+                            : const Color(0xFFE5E7EB),
+                        width: 1,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 48), // Spacer to balance back button
-                ],
-              ),
-            ),
-
-            // Scrollable Content
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      // Profile Photo Section
-                      Center(
-                        child: Column(
-                          children: [
-                            Stack(
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back_ios, size: 20),
+                        padding: EdgeInsets.zero,
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Edit Profile',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(
+                          width: 48), // Spacer to balance back button
+                    ],
+                  ),
+                ),
+
+                // Scrollable Content
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Profile Photo Section
+                          Center(
+                            child: Column(
                               children: [
-                                Container(
-                                  width: 100,
-                                  height: 100,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: AppColors.primary,
-                                    border: Border.all(
-                                      color: isDark
-                                          ? const Color(0xFF1F2937)
-                                          : Colors.white,
-                                      width: 3,
-                                    ),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: _selectedAvatar != null
-                                      ? Image.file(
-                                          _selectedAvatar!,
-                                          fit: BoxFit.cover,
-                                          width: 100,
-                                          height: 100,
-                                        )
-                                      : (_user?.avatarUrl != null
-                                          ? Image.network(
-                                              '${_user!.avatarUrl!}?t=${DateTime.now().millisecondsSinceEpoch}',
+                                Stack(
+                                  children: [
+                                    Container(
+                                      width: 100,
+                                      height: 100,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.primary,
+                                        border: Border.all(
+                                          color: isDark
+                                              ? const Color(0xFF1F2937)
+                                              : Colors.white,
+                                          width: 3,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: _selectedAvatar != null
+                                          ? Image.file(
+                                              _selectedAvatar!,
                                               fit: BoxFit.cover,
                                               width: 100,
                                               height: 100,
-                                              errorBuilder: (_, __, ___) =>
-                                                  Center(
-                                                child: Text(
-                                                  _user?.name.isNotEmpty == true
-                                                      ? _user!.name
-                                                          .substring(0, 1)
-                                                          .toUpperCase()
-                                                      : 'U',
-                                                  style: const TextStyle(
-                                                    fontSize: 40,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
                                             )
-                                          : Center(
-                                              child: Text(
-                                                _user?.name.isNotEmpty == true
-                                                    ? _user!.name
-                                                        .substring(0, 1)
-                                                        .toUpperCase()
-                                                    : 'U',
-                                                style: const TextStyle(
-                                                  fontSize: 40,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                            )),
-                                ),
-                                Positioned(
-                                  bottom: 0,
-                                  right: 0,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: isDark ? const Color(0xFF1F2937) : Colors.white,
-                                        width: 2,
+                                          : (_user?.avatarUrl != null
+                                              ? Image.network(
+                                                  '${_user!.avatarUrl!}?t=${DateTime.now().millisecondsSinceEpoch}',
+                                                  fit: BoxFit.cover,
+                                                  width: 100,
+                                                  height: 100,
+                                                  errorBuilder: (_, __, ___) =>
+                                                      Center(
+                                                    child: Text(
+                                                      _user?.name.isNotEmpty ==
+                                                              true
+                                                          ? _user!.name
+                                                              .substring(0, 1)
+                                                              .toUpperCase()
+                                                          : 'U',
+                                                      style: const TextStyle(
+                                                        fontSize: 40,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                              : Center(
+                                                  child: Text(
+                                                    _user?.name.isNotEmpty ==
+                                                            true
+                                                        ? _user!.name
+                                                            .substring(0, 1)
+                                                            .toUpperCase()
+                                                        : 'U',
+                                                    style: const TextStyle(
+                                                      fontSize: 40,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                )),
+                                    ),
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isDark
+                                                ? const Color(0xFF1F2937)
+                                                : Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.photo_camera,
+                                          color: Colors.white,
+                                          size: 16,
+                                        ),
                                       ),
                                     ),
-                                    child: const Icon(
-                                      Icons.photo_camera,
-                                      color: Colors.white,
-                                      size: 16,
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                TextButton(
+                                  onPressed: _pickImage,
+                                  child: Text(
+                                    'Change Photo',
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            TextButton(
-                              onPressed: _pickImage,
-                              child: Text(
-                                'Change Photo',
-                                style: TextStyle(
+                          ),
+                          const SizedBox(height: 32),
+
+                          // First Name
+                          Text(
+                            'First Name',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _firstNameController,
+                            decoration: InputDecoration(
+                              hintText: 'Enter your first name',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.person_outline, size: 20),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
                                   color: AppColors.primary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                  width: 1.5,
                                 ),
                               ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 32),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter first name';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
 
-                      // First Name
-                      Text(
-                        'First Name',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _firstNameController,
-                        decoration: InputDecoration(
-                          hintText: 'Enter your first name',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.person_outline, size: 20),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                          // Last Name
+                          Text(
+                            'Last Name',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
                             ),
                           ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter first name';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Last Name
-                      Text(
-                        'Last Name',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _lastNameController,
-                        decoration: InputDecoration(
-                          hintText: 'Enter your last name',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.person_outline, size: 20),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter last name';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Email (Read-only)
-                      Text(
-                        'Email',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _emailController,
-                        enabled: false,
-                        decoration: InputDecoration(
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.email_outlined, size: 20),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF111827).withOpacity(0.5) : const Color(0xFFF3F4F6),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          disabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Phone
-                      Text(
-                        'Phone',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          hintText: '+1 (555) 012-3456',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Date of Birth
-                      Text(
-                        'Date of Birth',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: _selectDate,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 20,
-                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _lastNameController,
+                            decoration: InputDecoration(
+                              hintText: 'Enter your last name',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.person_outline, size: 20),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
                               ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Text(
-                                  _selectedDate != null
-                                      ? DateFormat('MMM d, yyyy').format(_selectedDate!)
-                                      : 'Select date',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: _selectedDate != null
-                                        ? (isDark ? Colors.white : Colors.black87)
-                                        : Colors.grey.shade400,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter last name';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Email (Read-only)
+                          Text(
+                            'Email',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _emailController,
+                            enabled: false,
+                            decoration: InputDecoration(
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.email_outlined, size: 20),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF111827).withOpacity(0.5)
+                                  : const Color(0xFFF3F4F6),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              disabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Phone
+                          Text(
+                            'Phone',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _phoneController,
+                            keyboardType: TextInputType.phone,
+                            decoration: InputDecoration(
+                              hintText: '+1 (555) 012-3456',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.phone_outlined, size: 20),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Date of Birth
+                          Text(
+                            'Date of Birth',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          InkWell(
+                            onTap: _selectDate,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF1F2937)
+                                    : const Color(0xFFF9FAFB),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 20,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
                                   ),
-                                ),
-                              ),
-                              Icon(
-                                Icons.arrow_drop_down,
-                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Gender
-                      Text(
-                        'Gender',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                          ),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedGender,
-                            hint: Text(
-                              'Select gender',
-                              style: TextStyle(color: Colors.grey.shade400),
-                            ),
-                            isExpanded: true,
-                            icon: Icon(
-                              Icons.arrow_drop_down,
-                              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                            ),
-                            dropdownColor: isDark ? const Color(0xFF1F2937) : Colors.white,
-                            items: ['male', 'female', 'other'].map((String value) {
-                              return DropdownMenuItem<String>(
-                                value: value,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      value == 'male' ? Icons.male : 
-                                      value == 'female' ? Icons.female : Icons.transgender,
-                                      size: 20,
-                                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Text(
-                                      value.substring(0, 1).toUpperCase() + value.substring(1),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Text(
+                                      _selectedDate != null
+                                          ? DateFormat('MMM d, yyyy')
+                                              .format(_selectedDate!)
+                                          : 'Select date',
                                       style: TextStyle(
                                         fontSize: 16,
-                                        color: isDark ? Colors.white : Colors.black87,
+                                        color: _selectedDate != null
+                                            ? (isDark
+                                                ? Colors.white
+                                                : Colors.black87)
+                                            : Colors.grey.shade400,
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                  Icon(
+                                    Icons.arrow_drop_down,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Gender
+                          Text(
+                            'Gender',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isDark
+                                    ? const Color(0xFF374151)
+                                    : const Color(0xFFE5E7EB),
+                              ),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedGender,
+                                hint: Text(
+                                  'Select gender',
+                                  style: TextStyle(color: Colors.grey.shade400),
                                 ),
-                              );
-                            }).toList(),
-                            onChanged: (String? newValue) {
-                              setState(() {
-                                _selectedGender = newValue;
-                              });
-                            },
+                                isExpanded: true,
+                                icon: Icon(
+                                  Icons.arrow_drop_down,
+                                  color: isDark
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade600,
+                                ),
+                                dropdownColor: isDark
+                                    ? const Color(0xFF1F2937)
+                                    : Colors.white,
+                                items: ['male', 'female', 'other']
+                                    .map((String value) {
+                                  return DropdownMenuItem<String>(
+                                    value: value,
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          value == 'male'
+                                              ? Icons.male
+                                              : value == 'female'
+                                                  ? Icons.female
+                                                  : Icons.transgender,
+                                          size: 20,
+                                          color: isDark
+                                              ? Colors.grey.shade400
+                                              : Colors.grey.shade600,
+                                        ),
+                                        const SizedBox(width: 16),
+                                        Text(
+                                          value.substring(0, 1).toUpperCase() +
+                                              value.substring(1),
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.black87,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (String? newValue) {
+                                  setState(() {
+                                    _selectedGender = newValue;
+                                  });
+                                },
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
+                          const SizedBox(height: 32),
 
-                      // Change Password Section Header
-                      Text(
-                        'CHANGE PASSWORD',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280),
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                          // Change Password Section Header
+                          Text(
+                            'CHANGE PASSWORD',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? const Color(0xFF9CA3AF)
+                                  : const Color(0xFF6B7280),
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
 
-                      // Current Password
-                      Text(
-                        'Current Password',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _currentPasswordController,
-                        obscureText: _obscureCurrentPassword,
-                        decoration: InputDecoration(
-                          hintText: '••••••••',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureCurrentPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscureCurrentPassword = !_obscureCurrentPassword;
-                              });
-                            },
-                          ),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                          // Current Password
+                          Text(
+                            'Current Password',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
                             ),
                           ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _currentPasswordController,
+                            obscureText: _obscureCurrentPassword,
+                            decoration: InputDecoration(
+                              hintText: '••••••••',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline, size: 20),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureCurrentPassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscureCurrentPassword =
+                                        !_obscureCurrentPassword;
+                                  });
+                                },
+                              ),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
                             ),
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                          const SizedBox(height: 20),
 
-                      // New Password
-                      Text(
-                        'New Password',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _newPasswordController,
-                        obscureText: _obscureNewPassword,
-                        decoration: InputDecoration(
-                          hintText: 'Enter new password',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureNewPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscureNewPassword = !_obscureNewPassword;
-                              });
-                            },
-                          ),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                          // New Password
+                          Text(
+                            'New Password',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
                             ),
                           ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _newPasswordController,
+                            obscureText: _obscureNewPassword,
+                            decoration: InputDecoration(
+                              hintText: 'Enter new password',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline, size: 20),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureNewPassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscureNewPassword = !_obscureNewPassword;
+                                  });
+                                },
+                              ),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
                             ),
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                          const SizedBox(height: 20),
 
-                      // Confirm Password
-                      Text(
-                        'Confirm Password',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade200 : const Color(0xFF212121),
-                        ),
+                          // Confirm Password
+                          Text(
+                            'Confirm Password',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.grey.shade200
+                                  : const Color(0xFF212121),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _confirmPasswordController,
+                            obscureText: _obscureConfirmPassword,
+                            decoration: InputDecoration(
+                              hintText: 'Re-enter new password',
+                              hintStyle: TextStyle(color: Colors.grey.shade400),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline, size: 20),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureConfirmPassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscureConfirmPassword =
+                                        !_obscureConfirmPassword;
+                                  });
+                                },
+                              ),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF9FAFB),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF374151)
+                                      : const Color(0xFFE5E7EB),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Password must be at least 8 characters long and include special characters.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? const Color(0xFF9CA3AF)
+                                  : const Color(0xFF6B7280),
+                            ),
+                          ),
+                          const SizedBox(height: 80), // Space for button
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _confirmPasswordController,
-                        obscureText: _obscureConfirmPassword,
-                        decoration: InputDecoration(
-                          hintText: 'Re-enter new password',
-                          hintStyle: TextStyle(color: Colors.grey.shade400),
-                          prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscureConfirmPassword = !_obscureConfirmPassword;
-                              });
-                            },
-                          ),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1F2937) : const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Password must be at least 8 characters long and include special characters.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280),
-                        ),
-                      ),
-                      const SizedBox(height: 80), // Space for button
-                    ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      // Sticky Footer Button
+      bottomNavigationBar: _isLoading
+          ? null
+          : Container(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1F2937) : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF374151)
+                        : const Color(0xFFE5E7EB),
+                    width: 1,
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-
-      // Sticky Footer Button
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1F2937) : Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: isDark ? const Color(0xFF374151) : const Color(0xFFE5E7EB),
-              width: 1,
-            ),
-          ),
-        ),
-        child: ElevatedButton(
-          onPressed: _isSaving ? null : _saveChanges,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            elevation: 8,
-            shadowColor: AppColors.primary.withOpacity(0.3),
-          ),
-          child: _isSaving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _saveChanges,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                )
-              : const Text(
-                  'Save Changes',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  elevation: 8,
+                  shadowColor: AppColors.primary.withOpacity(0.3),
                 ),
-        ),
-      ),
+                child: _isSaving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : const Text(
+                        'Save Changes',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+              ),
+            ),
     );
   }
 }

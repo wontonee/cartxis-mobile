@@ -20,8 +20,8 @@ Future<void> main() async {
   );
 
   // Forward Flutter framework + async errors to Crashlytics.
-  // Image 404s and layout overflows (RenderFlex) are non-fatal — UI
-  // degradations, not process crashes.
+  // Image 404s, layout overflows, and semantics parentDataDirty asserts
+  // are non-fatal — UI/framework degradations, not process crashes.
   FlutterError.onError = (details) {
     if (isNonFatalFlutterError(details.exception)) {
       FlutterError.presentError(details);

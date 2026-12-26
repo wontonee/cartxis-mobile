@@ -5,6 +5,7 @@ import 'package:cartxis_app/core/constants/app_colors.dart';
 import 'package:cartxis_app/data/models/category_model.dart';
 import 'package:cartxis_app/data/services/category_service.dart';
 import '../../widgets/skeleton_loader.dart';
+import '../../widgets/stable_async_body.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -13,7 +14,8 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepAliveClientMixin {
+class _CategoriesScreenState extends State<CategoriesScreen>
+    with AutomaticKeepAliveClientMixin {
   final TextEditingController _searchController = TextEditingController();
   final CategoryService _categoryService = CategoryService();
   int? _expandedCategoryIndex;
@@ -39,7 +41,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
       }
 
       final categories = await _categoryService.getCategories(search: search);
-      
+
       if (mounted) {
         setState(() {
           _categories = categories;
@@ -48,12 +50,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
         });
       }
     } catch (e) {
-      
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        
+
         // Show error message to user
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -79,35 +80,43 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
       body: Column(
         children: [
           _buildTopBar(isDark),
           Expanded(
-            child: _isLoading
-                ? Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: GridView.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        childAspectRatio: 0.85,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
-                      itemCount: 9,
-                      itemBuilder: (context, index) => const CategoryCardSkeleton(),
+            child: StableIndexedBody(
+              index: _isLoading ? 0 : 1,
+              sizing: StackFit.expand,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: GridView.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      childAspectRatio: 0.85,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
                     ),
-                  )
-                : SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
-                        _buildBrowseAll(isDark),
-                        const SizedBox(height: 100),
-                      ],
-                    ),
+                    itemCount: 9,
+                    itemBuilder: (context, index) =>
+                        const CategoryCardSkeleton(),
                   ),
+                ),
+                SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16),
+                      _buildBrowseAll(isDark),
+                      const SizedBox(height: 100),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -117,7 +126,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
   Widget _buildTopBar(bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: (isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8)).withOpacity(0.95),
+        color: (isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8))
+            .withOpacity(0.95),
         border: Border(
           bottom: BorderSide(
             color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
@@ -148,14 +158,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.grey.shade800 : Colors.grey.shade200.withOpacity(0.5),
+                  color: isDark
+                      ? Colors.grey.shade800
+                      : Colors.grey.shade200.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (value) {
                     _searchDebounce?.cancel();
-                    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+                    _searchDebounce =
+                        Timer(const Duration(milliseconds: 350), () {
                       if (!mounted) return;
                       _loadCategories(search: value);
                     });
@@ -172,7 +185,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                       color: Colors.grey.shade400,
                     ),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
                   ),
                 ),
               ),
@@ -185,7 +199,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
 
   Widget _buildBrowseAll(bool isDark) {
     // Get parent categories (no parent_id)
-    final parentCategories = _categories.where((cat) => cat.parentId == null).toList();
+    final parentCategories =
+        _categories.where((cat) => cat.parentId == null).toList();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -215,7 +230,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                   color: isDark ? const Color(0xFF182430) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark ? Colors.grey.shade800.withOpacity(0.5) : Colors.grey.shade100,
+                    color: isDark
+                        ? Colors.grey.shade800.withOpacity(0.5)
+                        : Colors.grey.shade100,
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -232,7 +249,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                       onTap: hasSubcategories
                           ? () {
                               setState(() {
-                                _expandedCategoryIndex = isExpanded ? null : index;
+                                _expandedCategoryIndex =
+                                    isExpanded ? null : index;
                               });
                             }
                           : () {
@@ -263,7 +281,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                               decoration: BoxDecoration(
                                 color: isExpanded
                                     ? AppColors.primary.withOpacity(0.1)
-                                    : (isDark ? Colors.grey.shade700 : Colors.grey.shade100),
+                                    : (isDark
+                                        ? Colors.grey.shade700
+                                        : Colors.grey.shade100),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
@@ -271,7 +291,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                 size: 24,
                                 color: isExpanded
                                     ? AppColors.primary
-                                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade600),
+                                    : (isDark
+                                        ? Colors.grey.shade300
+                                        : Colors.grey.shade600),
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -281,13 +303,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark ? Colors.white : Colors.grey.shade900,
+                                  color: isDark
+                                      ? Colors.white
+                                      : Colors.grey.shade900,
                                 ),
                               ),
                             ),
                             Icon(
                               hasSubcategories
-                                  ? (isExpanded ? Icons.expand_less : Icons.expand_more)
+                                  ? (isExpanded
+                                      ? Icons.expand_less
+                                      : Icons.expand_more)
                                   : Icons.chevron_right,
                               color: hasSubcategories && isExpanded
                                   ? AppColors.primary
@@ -306,7 +332,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                               : const Color(0xFFFAFAFA),
                           border: Border(
                             top: BorderSide(
-                              color: isDark ? Colors.grey.shade700 : Colors.grey.shade100,
+                              color: isDark
+                                  ? Colors.grey.shade700
+                                  : Colors.grey.shade100,
                             ),
                           ),
                           borderRadius: const BorderRadius.vertical(
@@ -319,7 +347,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                               category.children.length,
                               (subIndex) {
                                 final subcategory = category.children[subIndex];
-                                final isLast = subIndex == category.children.length - 1;
+                                final isLast =
+                                    subIndex == category.children.length - 1;
 
                                 return InkWell(
                                   onTap: () {
@@ -344,7 +373,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                           : Border(
                                               bottom: BorderSide(
                                                 color: isDark
-                                                    ? Colors.grey.shade700.withOpacity(0.5)
+                                                    ? Colors.grey.shade700
+                                                        .withOpacity(0.5)
                                                     : Colors.grey.shade100,
                                               ),
                                             ),

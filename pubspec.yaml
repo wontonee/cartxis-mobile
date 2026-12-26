@@ -17,10 +17,10 @@ dependencies:
   shared_preferences: ^2.2.2
   http: ^1.2.0
   intl: ^0.19.0
-  razorpay_flutter: ^1.4.1
+  razorpay_flutter: ^1.4.7
   flutter_stripe: ^11.2.0
   image_picker: ^1.0.7
-  phonepe_payment_sdk: ^3.0.2
+  phonepe_payment_sdk: ^3.0.3
   crypto: ^3.0.7
   webview_flutter: ^4.10.0
   firebase_core: ^5.1.0

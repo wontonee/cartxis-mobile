@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/services/address_service.dart';
 import '../checkout/add_address_screen.dart';
+import '../../widgets/stable_async_body.dart';
 
 class AddressManagementScreen extends StatefulWidget {
   const AddressManagementScreen({super.key});
@@ -99,16 +100,16 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
       (addr) => addr['id'] == id,
       orElse: () => null,
     );
-    
+
     if (addressToEdit == null) return;
-    
+
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => AddAddressScreen(address: addressToEdit),
       ),
     );
-    
+
     // Reload addresses if updated
     if (result != null) {
       await _loadAddresses();
@@ -122,7 +123,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
         builder: (_) => const AddAddressScreen(),
       ),
     );
-    
+
     // Reload addresses if a new address was added
     if (result != null) {
       await _loadAddresses();
@@ -134,7 +135,8 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
       body: SafeArea(
         child: Column(
           children: [
@@ -174,9 +176,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? Colors.white
-                            : const Color(0xFF1F2937),
+                        color: isDark ? Colors.white : const Color(0xFF1F2937),
                       ),
                     ),
                   ),
@@ -187,66 +187,70 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
 
             // Scrollable Content
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _addresses.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.location_off_outlined,
-                                size: 64,
-                                color: isDark
-                                    ? const Color(0xFF4B5563)
-                                    : const Color(0xFF9CA3AF),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No addresses yet',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: isDark
-                                      ? const Color(0xFF9CA3AF)
-                                      : const Color(0xFF6B7280),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : SingleChildScrollView(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Section Title
-                              Padding(
-                                padding: const EdgeInsets.only(left: 4, bottom: 16),
-                                child: Text(
-                                  'SAVED ADDRESSES',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? const Color(0xFF9CA3AF)
-                                        : const Color(0xFF6B7280),
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                              ),
-
-                              // Address Cards
-                              ..._addresses.map((address) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: _buildAddressCard(address, isDark),
-                                );
-                              }),
-
-                              const SizedBox(height: 80), // Space for sticky button
-                            ],
+              child: StableIndexedBody(
+                index: _isLoading ? 0 : (_addresses.isEmpty ? 1 : 2),
+                sizing: StackFit.expand,
+                children: [
+                  const Center(child: CircularProgressIndicator()),
+                  Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.location_off_outlined,
+                          size: 64,
+                          color: isDark
+                              ? const Color(0xFF4B5563)
+                              : const Color(0xFF9CA3AF),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No addresses yet',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: isDark
+                                ? const Color(0xFF9CA3AF)
+                                : const Color(0xFF6B7280),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Section Title
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 16),
+                          child: Text(
+                            'SAVED ADDRESSES',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? const Color(0xFF9CA3AF)
+                                  : const Color(0xFF6B7280),
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+
+                        // Address Cards
+                        ..._addresses.map((address) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _buildAddressCard(address, isDark),
+                          );
+                        }),
+
+                        const SizedBox(height: 80), // Space for sticky button
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -296,8 +300,10 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
   }
 
   Widget _buildAddressCard(Map<String, dynamic> address, bool isDark) {
-    final isDefault = address['is_default_shipping'] == true || address['is_default_billing'] == true;
-    final fullName = address['full_name']?.toString() ?? '${address['first_name'] ?? ''} ${address['last_name'] ?? ''}'.trim();
+    final isDefault = address['is_default_shipping'] == true ||
+        address['is_default_billing'] == true;
+    final fullName = address['full_name']?.toString() ??
+        '${address['first_name'] ?? ''} ${address['last_name'] ?? ''}'.trim();
     final addressLine1 = address['address1'] ?? '';
     final addressLine2 = address['address2'] ?? '';
     final city = address['city'] ?? '';
@@ -305,7 +311,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
     final zipCode = address['zip_code'] ?? '';
     final country = address['country'] ?? '';
     final phone = address['phone'] ?? '';
-    
+
     // Build formatted address string
     final addressLines = [
       if (addressLine1.toString().isNotEmpty) addressLine1,
@@ -313,15 +319,16 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
       [city, state, zipCode].where((s) => s.toString().isNotEmpty).join(', '),
       if (country.toString().isNotEmpty) country,
     ].where((s) => s.toString().isNotEmpty).join('\n');
-    
+
     // Get label from address data or use default
     String label = address['label']?.toString() ?? 'Address';
-    
+
     // Determine icon based on label or default status
     IconData addressIcon = Icons.location_on;
     if (label.toLowerCase() == 'home' || isDefault) {
       addressIcon = Icons.home;
-    } else if (label.toLowerCase() == 'office' || label.toLowerCase() == 'work') {
+    } else if (label.toLowerCase() == 'office' ||
+        label.toLowerCase() == 'work') {
       addressIcon = Icons.work;
     }
 

@@ -7,10 +7,11 @@ import 'package:cartxis_app/data/models/product_model.dart';
 import 'package:cartxis_app/presentation/screens/products/product_detail_screen.dart';
 import 'package:cartxis_app/presentation/utils/cart_feedback.dart';
 import '../../widgets/skeleton_loader.dart';
+import '../../widgets/stable_async_body.dart';
 
 class FeaturedProductsScreen extends StatefulWidget {
   final VoidCallback? onCartChanged;
-  
+
   const FeaturedProductsScreen({super.key, this.onCartChanged});
 
   @override
@@ -22,13 +23,13 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
   final _cartService = CartService();
   final _wishlistService = WishlistService();
   final _scrollController = ScrollController();
-  
+
   List<ProductModel> _products = [];
   bool _isLoadingInitial = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
   int? _addingToCartProductId;
-  
+
   int _currentPage = 1;
   final int _perPage = 20;
 
@@ -46,7 +47,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       if (!_isLoadingMore && _hasMore) {
         _loadMoreProducts();
       }
@@ -59,7 +61,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
     });
 
     try {
-      final products = await _productService.getFeaturedProducts(limit: _perPage);
+      final products =
+          await _productService.getFeaturedProducts(limit: _perPage);
       if (mounted) {
         setState(() {
           _products = products;
@@ -95,11 +98,11 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
       final newProducts = await _productService.getFeaturedProducts(
         limit: nextPage * _perPage,
       );
-      
+
       if (mounted) {
         // Skip products we already have
         final productsToAdd = newProducts.skip(_products.length).toList();
-        
+
         setState(() {
           _products.addAll(productsToAdd);
           _currentPage = nextPage;
@@ -174,17 +177,20 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
       if (mounted) {
         String errorMessage;
         final errorString = e.toString().toLowerCase();
-        
-        if (errorString.contains('already') && errorString.contains('wishlist')) {
+
+        if (errorString.contains('already') &&
+            errorString.contains('wishlist')) {
           errorMessage = '${product.name} is already in your wishlist';
-        } else if (errorString.contains('network') || errorString.contains('connection')) {
+        } else if (errorString.contains('network') ||
+            errorString.contains('connection')) {
           errorMessage = 'Network error. Please check your connection';
-        } else if (errorString.contains('unauthorized') || errorString.contains('401')) {
+        } else if (errorString.contains('unauthorized') ||
+            errorString.contains('401')) {
           errorMessage = 'Please login to add items to wishlist';
         } else {
           errorMessage = 'Unable to add to wishlist. Please try again';
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMessage),
@@ -201,7 +207,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
+      backgroundColor:
+          isDark ? const Color(0xFF101922) : const Color(0xFFF6F7F8),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF101922) : Colors.white,
         elevation: 0,
@@ -228,32 +235,36 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
         ),
         centerTitle: true,
       ),
-      body: _isLoadingInitial
-          ? _buildLoadingSkeleton()
-          : _products.isEmpty
-              ? _buildEmptyState(isDark)
-              : RefreshIndicator(
-                  onRefresh: _loadProducts,
-                  child: GridView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.7,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                    ),
-                    itemCount: _products.length + (_isLoadingMore ? 2 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= _products.length) {
-                        return const ProductCardSkeleton();
-                      }
-                      
-                      final product = _products[index];
-                      return _buildProductCard(product, isDark);
-                    },
-                  ),
-                ),
+      body: StableIndexedBody(
+        index: _isLoadingInitial ? 0 : (_products.isEmpty ? 1 : 2),
+        sizing: StackFit.expand,
+        children: [
+          _buildLoadingSkeleton(),
+          _buildEmptyState(isDark),
+          RefreshIndicator(
+            onRefresh: _loadProducts,
+            child: GridView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.7,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+              ),
+              itemCount: _products.length + (_isLoadingMore ? 2 : 0),
+              itemBuilder: (context, index) {
+                if (index >= _products.length) {
+                  return const ProductCardSkeleton();
+                }
+
+                final product = _products[index];
+                return _buildProductCard(product, isDark);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -310,9 +321,10 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
       if (firstImage is String) {
         imageUrl = firstImage;
       } else if (firstImage is Map<String, dynamic>) {
-        imageUrl = firstImage['url']?.toString() ?? 
-                   firstImage['path']?.toString() ?? 
-                   firstImage['image']?.toString() ?? '';
+        imageUrl = firstImage['url']?.toString() ??
+            firstImage['path']?.toString() ??
+            firstImage['image']?.toString() ??
+            '';
       }
     }
     final displayImageUrl = imageUrl.isEmpty
@@ -351,7 +363,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(12)),
                   child: Container(
                     height: 140,
                     width: double.infinity,
@@ -369,7 +382,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
                   top: 8,
                   left: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.amber.shade600,
                       borderRadius: BorderRadius.circular(20),
@@ -396,7 +410,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
                     top: 8,
                     right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.red.shade500,
                         borderRadius: BorderRadius.circular(20),
@@ -454,7 +469,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    if (product.brand != null && product.brand is Map<String, dynamic>)
+                    if (product.brand != null &&
+                        product.brand is Map<String, dynamic>)
                       Text(
                         (product.brand as Map<String, dynamic>)['name'] ?? '',
                         style: TextStyle(
@@ -473,7 +489,8 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (product.specialPrice != null && product.specialPrice! > 0)
+                              if (product.specialPrice != null &&
+                                  product.specialPrice! > 0)
                                 Text(
                                   '${product.currency} ${product.price.toStringAsFixed(2)}',
                                   style: TextStyle(
@@ -519,7 +536,9 @@ class _FeaturedProductsScreenState extends State<FeaturedProductsScreen> {
                                       padding: EdgeInsets.all(6),
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                Colors.white),
                                       ),
                                     ),
                                   )
